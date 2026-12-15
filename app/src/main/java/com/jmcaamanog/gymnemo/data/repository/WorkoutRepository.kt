@@ -72,6 +72,10 @@ class WorkoutRepository(
         return workoutDao.getTotalDurationSince(since) ?: 0L
     }
 
+    suspend fun getSessionsSince(since: Long): List<WorkoutSession> {
+        return workoutDao.getSessionsSince(since)
+    }
+
     suspend fun getLastWeightForExercise(exerciseName: String): Float {
         return workoutDao.getLastWeightForExercise(exerciseName) ?: 20f
     }

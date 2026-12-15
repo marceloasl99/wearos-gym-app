@@ -32,6 +32,18 @@ data class ActiveWorkoutState(
     val heartRateBpm: Int = 0,
     val heartRateSum: Int = 0,
     val heartRateSamples: Int = 0,
+    val maxHeartRate: Int = 0,
+    val targetSets: Int = 3,
+    val targetReps: Int = 12,
+    val dayElapsedSeconds: Long = 0
+)
+
+data class WeekStats(
+    val sessions: Int = 0,
+    val totalSeconds: Long = 0,
+    val totalKcal: Int = 0,
+    val totalReps: Int = 0,
+    val avgHeartRate: Int = 0,
     val maxHeartRate: Int = 0
 )
 
@@ -89,6 +101,32 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         loadCustomExercises()
     }
 
+    // Selección pendiente (ejercicio elegido, aún sin iniciar)
+    var pendingBodyPart: String = ""
+    var pendingExercise: String = ""
+
+    private var gymDayStartMs: Long = 0L
+
+    fun setPendingSelection(bodyPart: String, exercise: String) {
+        pendingBodyPart = bodyPart
+        pendingExercise = exercise
+    }
+
+    // Objetivos por ejercicio (series x reps), persistidos en SharedPreferences
+    fun getTargetFor(exercise: String): Pair<Int, Int> {
+        val prefs = repository.context.getSharedPreferences("exercise_targets", android.content.Context.MODE_PRIVATE)
+        val raw = prefs.getString(exercise, null) ?: return 3 to 12
+        val parts = raw.split("x")
+        val sets = parts.getOrNull(0)?.toIntOrNull() ?: 3
+        val reps = parts.getOrNull(1)?.toIntOrNull() ?: 12
+        return sets to reps
+    }
+
+    fun saveTargetFor(exercise: String, sets: Int, reps: Int) {
+        val prefs = repository.context.getSharedPreferences("exercise_targets", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putString(exercise, "${sets}x$reps").apply()
+    }
+
     private var timerJob: Job? = null
 
     // Obtenemos los rings de progreso de calorías para hoy
@@ -102,13 +140,34 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         return repository.getDaysTrainedSince(bodyPart, startOfToday)
     }
 
-    fun startWorkout(bodyPart: String, exerciseName: String, initialDuration: Long = 0L, initialKcal: Double = 0.0) {
+    fun startWorkout(
+        bodyPart: String,
+        exerciseName: String,
+        initialDuration: Long = 0L,
+        initialKcal: Double = 0.0,
+        targetSets: Int = 3,
+        targetReps: Int = 12
+    ) {
         timerJob?.cancel()
         sensorManager.start()
         sensorManager.resetReps()
 
+        // Inicio del "día de treino": se reinicia si cambió la fecha
+        val today = getStartOfTodayTimestamp()
+        val prefs = repository.context.getSharedPreferences("gym_day", android.content.Context.MODE_PRIVATE)
+        val savedDate = prefs.getLong("date", 0L)
+        if (savedDate != today) {
+            gymDayStartMs = System.currentTimeMillis()
+            prefs.edit()
+                .putLong("date", today)
+                .putLong("start_ms", gymDayStartMs)
+                .apply()
+        } else {
+            gymDayStartMs = prefs.getLong("start_ms", System.currentTimeMillis())
+        }
+
         viewModelScope.launch {
-            val prefs = repository.userPreferencesFlow.first()
+            val userPrefs = repository.userPreferencesFlow.first()
             _workoutState.update {
                 ActiveWorkoutState(
                     isActive = true,
@@ -117,20 +176,25 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
                     durationSeconds = initialDuration,
                     accumulatedKcal = initialKcal,
                     loggedSets = emptyList(),
-                    birthYear = prefs.birthYear
+                    birthYear = userPrefs.birthYear,
+                    targetSets = targetSets,
+                    targetReps = targetReps
                 )
             }
 
             // Iniciar cronómetro de entrenamiento
             timerJob = launch {
-                val age = Calendar.getInstance().get(Calendar.YEAR) - prefs.birthYear
-                val isMale = prefs.isMale
-                val weight = prefs.currentWeightKg
+                val age = Calendar.getInstance().get(Calendar.YEAR) - userPrefs.birthYear
+                val isMale = userPrefs.isMale
+                val weight = userPrefs.currentWeightKg
 
                 while (true) {
                     delay(1000)
                     _workoutState.update { state ->
                         val newDuration = state.durationSeconds + 1
+                        val dayElapsed = if (gymDayStartMs > 0) {
+                            (System.currentTimeMillis() - gymDayStartMs) / 1000
+                        } else 0L
 
                         // Fallback METs para calorías
                         val met = if (state.bodyPart.lowercase() == "pierna") 6.0 else 5.0
@@ -152,7 +216,8 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
 
                         state.copy(
                             durationSeconds = newDuration,
-                            accumulatedKcal = updatedKcal
+                            accumulatedKcal = updatedKcal,
+                            dayElapsedSeconds = dayElapsed
                         )
                     }
                 }
@@ -309,6 +374,28 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
     suspend fun getTodayTotalDurationSeconds(): Long {
         val startOfToday = getStartOfTodayTimestamp()
         return repository.getTotalDurationSince(startOfToday)
+    }
+
+    suspend fun getWeekStats(): WeekStats {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val sessions = repository.getSessionsSince(cal.timeInMillis)
+        val hrValues = sessions.mapNotNull { s ->
+            if (s.avgHeartRate > 0) s.avgHeartRate else null
+        }
+        return WeekStats(
+            sessions = sessions.size,
+            totalSeconds = sessions.sumOf { it.durationSeconds },
+            totalKcal = sessions.sumOf { it.totalKcal },
+            totalReps = sessions.sumOf { it.totalReps },
+            avgHeartRate = if (hrValues.isNotEmpty()) hrValues.average().toInt() else 0,
+            maxHeartRate = sessions.maxOfOrNull { it.maxHeartRate } ?: 0
+        )
     }
 
     override fun onCleared() {

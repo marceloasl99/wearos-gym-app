@@ -266,6 +266,15 @@ fun WorkoutPauseScreen(
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.Gray
                 )
+                if (!isCardio) {
+                    Text(
+                        text = "SERIE ${exerciseSets.size + 1}/${state.targetSets}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFEB3B)
+                    )
+                }
                 Spacer(modifier = Modifier.height(2.dp))
                 Box(
                     modifier = Modifier

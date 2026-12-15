@@ -26,6 +26,9 @@ interface WorkoutDao {
     @Query("SELECT SUM(durationSeconds) FROM workout_sessions WHERE timestamp >= :since")
     suspend fun getTotalDurationSince(since: Long): Long?
 
+    @Query("SELECT * FROM workout_sessions WHERE timestamp >= :since ORDER BY timestamp DESC")
+    suspend fun getSessionsSince(since: Long): List<WorkoutSession>
+
     @Query("SELECT COUNT(DISTINCT sessionId) FROM workout_sessions WHERE bodyPart = :bodyPart AND timestamp >= :startTimestamp")
     fun getDaysTrainedSince(bodyPart: String, startTimestamp: Long): Flow<Int?>
 

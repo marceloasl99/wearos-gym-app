@@ -82,6 +82,10 @@ import com.jmcaamanog.gymnemo.ui.screens.LogSetScreen
 import com.jmcaamanog.gymnemo.ui.screens.DashboardScreen
 import com.jmcaamanog.gymnemo.ui.screens.WorkoutPauseScreen
 import com.jmcaamanog.gymnemo.ui.screens.WorkoutCompleteScreen
+import com.jmcaamanog.gymnemo.ui.screens.WorkoutSetupScreen
+import com.jmcaamanog.gymnemo.ui.screens.HealthDashboardScreen
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
 import com.jmcaamanog.gymnemo.viewmodel.SettingsViewModel
 import com.jmcaamanog.gymnemo.viewmodel.WorkoutViewModel
 import com.jmcaamanog.gymnemo.viewmodel.ViewModelFactory
@@ -248,70 +252,16 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                     }
                 }
                 composable("main") {
-                    val recoveryState by prefRepository.activeWorkoutStateFlow.collectAsState(
-                        initial = com.jmcaamanog.gymnemo.data.datastore.ActiveWorkoutRecoveryState(false, "", "", 0, 0f)
-                    )
-
-                    var showRecoveryDialog by remember { mutableStateOf(false) }
-
-                    LaunchedEffect(recoveryState) {
-                        if (recoveryState.inProgress) {
-                            showRecoveryDialog = true
-                        }
-                    }
-
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        RadialThreeButtons(
-                            topContent = { Icon(painterResource(R.drawable.ic_dashboard), null, Modifier.fillMaxSize(0.6f), tint = Color.White) },
-                            onTopClick = { navController.navigate("dashboard_menu") },
-                            bottomLeftContent = { Icon(painterResource(R.drawable.ic_pesa_gym), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
-                            onBottomLeftClick = { navController.navigate("train_category") },
-                            bottomRightContent = { Icon(painterResource(R.drawable.ic_ajustes), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
-                            onBottomRightClick = { navController.navigate("settings") }
-                        )
-
-                        if (showRecoveryDialog) {
-                            androidx.wear.compose.material3.AlertDialog(
-                                visible = showRecoveryDialog,
-                                onDismissRequest = { 
-                                    showRecoveryDialog = false
-                                    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-                                    scope.launch {
-                                        prefRepository.saveActiveWorkoutState(false)
-                                    }
-                                },
-                                title = { androidx.wear.compose.material3.Text("¿Reanudar entreno?", textAlign = TextAlign.Center) },
-                                text = { androidx.wear.compose.material3.Text("Se detectó una sesión de ${recoveryState.bodyPart.uppercase()}.", fontSize = 11.sp, textAlign = TextAlign.Center) },
-                                confirmButton = {
-                                    androidx.wear.compose.material3.Button(
-                                        onClick = {
-                                            showRecoveryDialog = false
-                                            workoutViewModel.startWorkout(
-                                                bodyPart = recoveryState.bodyPart,
-                                                exerciseName = recoveryState.exerciseName,
-                                                initialDuration = recoveryState.durationSeconds.toLong(),
-                                                initialKcal = recoveryState.accumulatedKcal.toDouble()
-                                            )
-                                            navController.navigate("active_workout")
-                                        }
-                                    ) {
-                                        androidx.wear.compose.material3.Text("SÍ")
-                                    }
-                                },
-                                dismissButton = {
-                                    androidx.wear.compose.material3.Button(
-                                        onClick = {
-                                            showRecoveryDialog = false
-                                            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-                                            scope.launch {
-                                                prefRepository.saveActiveWorkoutState(false)
-                                            }
-                                        }
-                                    ) {
-                                        androidx.wear.compose.material3.Text("NO")
-                                    }
-                                }
+                    val pagerState = rememberPagerState(pageCount = { 2 })
+                    HorizontalPager(state = pagerState) { page ->
+                        if (page == 0) {
+                            MainMenuPage(
+                                workoutViewModel = workoutViewModel,
+                                prefRepository = prefRepository,
+                                navController = navController
                             )
+                        } else {
+                            HealthDashboardScreen(viewModel = workoutViewModel)
                         }
                     }
                 }
@@ -411,7 +361,22 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                         bodyPart = part,
                         viewModel = workoutViewModel,
                         onExerciseSelected = { exercise ->
-                            workoutViewModel.startWorkout(part, exercise)
+                            workoutViewModel.setPendingSelection(part, exercise)
+                            navController.navigate("setup")
+                        }
+                    )
+                }
+                composable("setup") {
+                    val exercise = workoutViewModel.pendingExercise
+                    val part = workoutViewModel.pendingBodyPart
+                    val (savedSets, savedReps) = workoutViewModel.getTargetFor(exercise)
+                    WorkoutSetupScreen(
+                        exerciseName = exercise,
+                        initialSets = savedSets,
+                        initialReps = savedReps,
+                        onConfirm = { sets, reps ->
+                            workoutViewModel.saveTargetFor(exercise, sets, reps)
+                            workoutViewModel.startWorkout(part, exercise, targetSets = sets, targetReps = reps)
                             navController.navigate("countdown")
                         }
                     )
@@ -840,7 +805,7 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
 fun checkAppUpdate(context: android.content.Context, onUpdateAvailable: (String, String) -> Unit) {
     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
         try {
-            val url = java.net.URL("https://api.github.com/repos/jmcaamanog/GymNemo/releases/latest")
+            val url = java.net.URL("https://api.github.com/repos/marceloasl99/wearos-gym-app/releases/latest")
             val connection = url.openConnection() as java.net.HttpURLConnection
             connection.requestMethod = "GET"
             connection.connect()
@@ -859,6 +824,80 @@ fun checkAppUpdate(context: android.content.Context, onUpdateAvailable: (String,
             }
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+}
+
+@Composable
+fun MainMenuPage(
+    workoutViewModel: WorkoutViewModel,
+    prefRepository: UserPreferencesRepository,
+    navController: androidx.navigation.NavHostController
+) {
+    val recoveryState by prefRepository.activeWorkoutStateFlow.collectAsState(
+        initial = com.jmcaamanog.gymnemo.data.datastore.ActiveWorkoutRecoveryState(false, "", "", 0, 0f)
+    )
+
+    var showRecoveryDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(recoveryState) {
+        if (recoveryState.inProgress) {
+            showRecoveryDialog = true
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        RadialThreeButtons(
+            topContent = { Icon(painterResource(R.drawable.ic_dashboard), null, Modifier.fillMaxSize(0.6f), tint = Color.White) },
+            onTopClick = { navController.navigate("dashboard_menu") },
+            bottomLeftContent = { Icon(painterResource(R.drawable.ic_pesa_gym), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+            onBottomLeftClick = { navController.navigate("train_category") },
+            bottomRightContent = { Icon(painterResource(R.drawable.ic_ajustes), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+            onBottomRightClick = { navController.navigate("settings") }
+        )
+
+        if (showRecoveryDialog) {
+            androidx.wear.compose.material3.AlertDialog(
+                visible = showRecoveryDialog,
+                onDismissRequest = {
+                    showRecoveryDialog = false
+                    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+                    scope.launch {
+                        prefRepository.saveActiveWorkoutState(false)
+                    }
+                },
+                title = { androidx.wear.compose.material3.Text("¿Reanudar entreno?", textAlign = TextAlign.Center) },
+                text = { androidx.wear.compose.material3.Text("Se detectó una sesión de ${recoveryState.bodyPart.uppercase()}.", fontSize = 11.sp, textAlign = TextAlign.Center) },
+                confirmButton = {
+                    androidx.wear.compose.material3.Button(
+                        onClick = {
+                            showRecoveryDialog = false
+                            workoutViewModel.startWorkout(
+                                bodyPart = recoveryState.bodyPart,
+                                exerciseName = recoveryState.exerciseName,
+                                initialDuration = recoveryState.durationSeconds.toLong(),
+                                initialKcal = recoveryState.accumulatedKcal.toDouble()
+                            )
+                            navController.navigate("active_workout")
+                        }
+                    ) {
+                        androidx.wear.compose.material3.Text("SÍ")
+                    }
+                },
+                dismissButton = {
+                    androidx.wear.compose.material3.Button(
+                        onClick = {
+                            showRecoveryDialog = false
+                            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+                            scope.launch {
+                                prefRepository.saveActiveWorkoutState(false)
+                            }
+                        }
+                    ) {
+                        androidx.wear.compose.material3.Text("NO")
+                    }
+                }
+            )
         }
     }
 }

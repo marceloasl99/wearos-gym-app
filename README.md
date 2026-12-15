@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/app-icon.png" alt="NemoRep logo" width="120" />
+<img src="docs/app-icon.png" alt="Gym Control logo" width="120" />
 
-# NemoRep
+# Gym Control
 
 ### Your AI-free gym companion for Wear OS & Galaxy Watch
 
@@ -17,7 +17,7 @@
 
 ---
 
-NemoRep is a smartwatch-first workout tracker built for the gym. It counts your
+Gym Control is a smartwatch-first workout tracker built for the gym. It counts your
 reps automatically using the watch accelerometer, keeps your set count per
 exercise, times your rest periods, and tracks heart rate — all from your wrist,
 no phone required.

@@ -165,12 +165,26 @@ fun ActiveWorkoutScreen(
                     fontSize = 20.sp
                 )
 
+                if (!isAmbientMode && state.dayElapsedSeconds > 0) {
+                    val dayH = state.dayElapsedSeconds / 3600
+                    val dayM = (state.dayElapsedSeconds % 3600) / 60
+                    val dayS = state.dayElapsedSeconds % 60
+                    Text(
+                        text = if (dayH > 0) String.format("TOTAL %d:%02d:%02d", dayH, dayM, dayS)
+                               else String.format("TOTAL %d:%02d", dayM, dayS),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(2.dp))
 
                 // 2. Número de serie/repetición actual en grande en el centro
                 val currentSetNumber = state.loggedSets.count { it.exerciseName == state.exerciseName } + 1
                 Text(
-                    text = currentSetNumber.toString(),
+                    text = "$currentSetNumber/${state.targetSets}",
                     style = MaterialTheme.typography.displayMedium,
                     fontWeight = FontWeight.Black,
                     color = Color(0xFF00E5FF),
@@ -190,6 +204,16 @@ fun ActiveWorkoutScreen(
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
                 )
+
+                if (!isAmbientMode) {
+                    Text(
+                        text = "META ${state.targetReps} REPS/SERIE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFFFEB3B),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 8.sp
+                    )
+                }
 
                 if (!isAmbientMode && state.exerciseName != "CARRERA" && state.exerciseName != "CARRERA GYM") {
                     Spacer(modifier = Modifier.height(3.dp))
