@@ -65,7 +65,7 @@ fun WorkoutCompleteScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "¡COMPLETADO!",
+                    text = "TREINO CONCLUÍDO!",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color(0xFF39FF14), // Verde Neón
                     fontWeight = FontWeight.Black,
@@ -128,7 +128,7 @@ fun WorkoutCompleteScreen(
                 if (viewModel.lastSessionAvgHr > 0) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "FC ${viewModel.lastSessionAvgHr} | MAX ${viewModel.lastSessionMaxHr}",
+                        text = "FC MÉD ${viewModel.lastSessionAvgHr} | MÁX ${viewModel.lastSessionMaxHr}",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFFFF007F),
                         fontWeight = FontWeight.Bold,
@@ -152,7 +152,7 @@ fun WorkoutCompleteScreen(
                 if (todayDuration > 0) {
                     Spacer(modifier = Modifier.height(1.dp))
                     Text(
-                        text = "HOY: $todayStr",
+                        text = "HOJE: $todayStr",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.Gray,
                         fontWeight = FontWeight.Bold,
@@ -172,7 +172,7 @@ fun WorkoutCompleteScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "Completar",
+                        contentDescription = "Concluir",
                         modifier = Modifier.size(16.dp)
                     )
                 }

@@ -1,37 +1,45 @@
 package com.jmcaamanog.gymnemo.ui.screens
 
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import android.speech.RecognizerIntent
-import android.content.Intent
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.Text
 import com.jmcaamanog.gymnemo.R
 import com.jmcaamanog.gymnemo.viewmodel.WorkoutViewModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun ExerciseCarouselScreen(
@@ -45,45 +53,63 @@ fun ExerciseCarouselScreen(
     val exercises = remember(customList) {
         val base = when (bodyPart.lowercase()) {
             "brazo" -> listOf(
-                "Curl Bíceps Mancuerna",
-                "Extensión Tríceps Polea",
-                "Curl Martillo",
-                "Press Francés Barra",
-                "Curl Concentrado",
-                "Copa Tríceps Mancuerna",
-                "Fondos Tríceps"
+                "Rosca Bíceps Halteres",
+                "Tríceps Polia",
+                "Rosca Martelo",
+                "Tríceps Testa Barra",
+                "Rosca Concentrada",
+                "Tríceps Francês Halter",
+                "Mergulho Tríceps"
             )
             "pierna" -> listOf(
-                "CARRERA",
-                "CARRERA GYM",
-                "Sentadilla con Barra",
-                "Prensa de Pierna",
-                "Extensión de Cuádriceps",
-                "Curl Femoral Tumbado",
-                "Zancadas Mancuerna",
-                "Peso Muerto Rumano",
-                "Elevación de Gemelos"
+                "CORRIDA",
+                "ESTEIRA (GYM)",
+                "Agachamento Livre",
+                "Leg Press",
+                "Cadeira Extensora",
+                "Mesa Flexora",
+                "Afundo com Halteres",
+                "Stiff",
+                "Panturrilha em Pé"
             )
             else -> listOf(
-                "Press de Banca Plano",
-                "Dominadas Pronas",
-                "Remo con Barra",
-                "Press Militar Mancuerna",
-                "Aperturas de Pecho",
-                "Pullover Mancuerna",
-                "Cruce de Poleas"
+                "Supino Reto",
+                "Barra Fixa Pronada",
+                "Remada Curvada",
+                "Desenvolvimento Halteres",
+                "Crucifixo Peitoral",
+                "Pullover Halter",
+                "Cross Over"
             )
         }
         base + customList
     }
 
     val listState = rememberScalingLazyListState()
+    val focusRequester = remember { FocusRequester() }
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        try {
+            focusRequester.requestFocus()
+        } catch (_: Exception) {
+        }
+    }
 
     ScreenScaffold {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             ScalingLazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester)
+                    .focusable()
+                    .onRotaryScrollEvent { event ->
+                        coroutineScope.launch {
+                            listState.scrollBy(event.verticalScrollPixels)
+                        }
+                        true
+                    }
             ) {
                 item {
                     val iconRes = when (bodyPart.lowercase()) {
@@ -94,7 +120,7 @@ fun ExerciseCarouselScreen(
                     Icon(
                         painter = painterResource(iconRes),
                         contentDescription = bodyPart,
-                        modifier = Modifier.size(30.dp).padding(bottom = 8.dp),
+                        modifier = Modifier.size(32.dp).padding(bottom = 8.dp),
                         tint = Color(0xFF00E5FF)
                     )
                 }
@@ -111,7 +137,7 @@ fun ExerciseCarouselScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp)
+                            .padding(vertical = 12.dp, horizontal = 14.dp)
                             .clickable { onExerciseSelected(exercise) }
                             .graphicsLayer {
                                 val layoutInfo = listState.layoutInfo
@@ -136,18 +162,19 @@ fun ExerciseCarouselScreen(
                         }
                     }
                     Text(
-                        text = "[+] Añadir Ejercicio",
+                        text = "[+] Novo Exercício",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00E5FF),
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp)
+                            .padding(vertical = 12.dp, horizontal = 14.dp)
                             .clickable {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Di el nombre del ejercicio")
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Diga o nome do exercício")
                                 }
                                 try {
                                     voiceLauncher.launch(intent)

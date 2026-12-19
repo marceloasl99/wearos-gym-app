@@ -27,7 +27,7 @@ fun FrequencySelectionScreen(
     currentDays: String,
     onDaysChanged: (String) -> Unit
 ) {
-    val daysList = listOf("L", "M", "X", "J", "V", "S", "D")
+    val daysList = listOf("S", "T", "Q", "Q", "S", "S", "D")
     val selectedIndices = currentDays.split(",").filter { it.isNotEmpty() }.map { it.toInt() }.toSet()
 
     ScreenScaffold {
@@ -77,7 +77,7 @@ fun FrequencySelectionScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.Schedule,
-                    contentDescription = "Reloj",
+                    contentDescription = "Relógio",
                     modifier = Modifier.fillMaxSize(0.4f),
                     tint = Color.White
                 )

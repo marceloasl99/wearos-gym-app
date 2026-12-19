@@ -1,122 +1,121 @@
 package com.jmcaamanog.gymnemo.presentation
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.fragment.app.FragmentActivity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
-import androidx.wear.ambient.AmbientModeSupport
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.wear.ambient.AmbientModeSupport
+import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.HorizontalPageIndicator
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.jmcaamanog.gymnemo.R
-import android.graphics.ImageDecoder
-import android.graphics.drawable.AnimatedImageDrawable
-import android.widget.ImageView
+import com.jmcaamanog.gymnemo.data.datastore.ActiveWorkoutRecoveryState
 import com.jmcaamanog.gymnemo.data.datastore.UserPreferencesRepository
 import com.jmcaamanog.gymnemo.data.db.GymNemoDatabase
 import com.jmcaamanog.gymnemo.data.db.WorkoutSet
-import com.jmcaamanog.gymnemo.data.db.WorkoutSession
 import com.jmcaamanog.gymnemo.data.repository.WorkoutRepository
 import com.jmcaamanog.gymnemo.presentation.theme.GymNemoTheme
 import com.jmcaamanog.gymnemo.ui.components.RadialThreeButtons
-import com.jmcaamanog.gymnemo.ui.screens.BodySettingsScreen
-import com.jmcaamanog.gymnemo.ui.screens.FrequencySelectionScreen
-import com.jmcaamanog.gymnemo.ui.screens.KcalPickerScreen
-import com.jmcaamanog.gymnemo.ui.screens.NumberPickerScreen
-import com.jmcaamanog.gymnemo.ui.screens.ProfileScreen
-import com.jmcaamanog.gymnemo.ui.screens.ExerciseCarouselScreen
-import com.jmcaamanog.gymnemo.ui.screens.CountdownScreen
 import com.jmcaamanog.gymnemo.ui.screens.ActiveWorkoutScreen
-import com.jmcaamanog.gymnemo.ui.screens.PersonalRecordScreen
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Job
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.Wifi
-import android.widget.Toast
-import com.jmcaamanog.gymnemo.ui.screens.LogSetScreen
+import com.jmcaamanog.gymnemo.ui.screens.BodySettingsScreen
+import com.jmcaamanog.gymnemo.ui.screens.CountdownScreen
 import com.jmcaamanog.gymnemo.ui.screens.DashboardScreen
-import com.jmcaamanog.gymnemo.ui.screens.WorkoutPauseScreen
-import com.jmcaamanog.gymnemo.ui.screens.WorkoutCompleteScreen
-import com.jmcaamanog.gymnemo.ui.screens.WorkoutSetupScreen
+import com.jmcaamanog.gymnemo.ui.screens.ExerciseCarouselScreen
+import com.jmcaamanog.gymnemo.ui.screens.FrequencySelectionScreen
 import com.jmcaamanog.gymnemo.ui.screens.HealthDashboardScreen
-import androidx.wear.compose.foundation.pager.HorizontalPager
-import androidx.wear.compose.foundation.pager.rememberPagerState
+import com.jmcaamanog.gymnemo.ui.screens.NumberPickerScreen
+import com.jmcaamanog.gymnemo.ui.screens.PersonalRecordScreen
+import com.jmcaamanog.gymnemo.ui.screens.ProfileScreen
+import com.jmcaamanog.gymnemo.ui.screens.WorkoutCompleteScreen
+import com.jmcaamanog.gymnemo.ui.screens.WorkoutPauseScreen
+import com.jmcaamanog.gymnemo.ui.screens.WorkoutSetupScreen
 import com.jmcaamanog.gymnemo.viewmodel.SettingsViewModel
-import com.jmcaamanog.gymnemo.viewmodel.WorkoutViewModel
 import com.jmcaamanog.gymnemo.viewmodel.ViewModelFactory
-import kotlinx.coroutines.launch
+import com.jmcaamanog.gymnemo.viewmodel.WorkoutViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
-import android.content.pm.PackageManager
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProvider {
     private var isAmbientMode by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Attach Ambient Mode
-        AmbientModeSupport.attach(this)
-        
-        // Evitar que la pantalla se apague durante el entrenamiento
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        // Request GPS Location + Body Sensors Permissions
+        AmbientModeSupport.attach(this)
+
+        // Solicita permissões de localização e sensores corporais (FC)
         val permissions = arrayOf(
             android.Manifest.permission.ACCESS_FINE_LOCATION,
             android.Manifest.permission.ACCESS_COARSE_LOCATION,
             android.Manifest.permission.BODY_SENSORS
         )
         if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(android.Manifest.permission.BODY_SENSORS) != PackageManager.PERMISSION_GRANTED) {
+            checkSelfPermission(android.Manifest.permission.BODY_SENSORS) != PackageManager.PERMISSION_GRANTED
+        ) {
             requestPermissions(permissions, 100)
         }
 
@@ -125,11 +124,11 @@ class MainActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProvi
         val workoutRepository = WorkoutRepository(applicationContext, db.workoutDao(), prefRepository)
         val factory = ViewModelFactory(workoutRepository)
 
-        // Registrar listener para recibir solicitudes de sincronización desde el móvil
+        // Listener para solicitações de sincronização vindas do celular
         val messageClient = com.google.android.gms.wearable.Wearable.getMessageClient(this)
         messageClient.addListener { event ->
             if (event.path == "/request_sync") {
-                this@MainActivity.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                this@MainActivity.lifecycleScope.launch(Dispatchers.IO) {
                     val count = workoutRepository.syncUnsyncedSessions()
                     try {
                         val nodeClient = com.google.android.gms.wearable.Wearable.getNodeClient(this@MainActivity)
@@ -146,31 +145,55 @@ class MainActivity : FragmentActivity(), AmbientModeSupport.AmbientCallbackProvi
 
         val startScreen = intent.getStringExtra("startScreen") ?: "main"
         setContent {
-            GymNemoApp(factory, prefRepository, isAmbientMode, startScreen)
+            GymNemoApp(
+                factory = factory,
+                prefRepository = prefRepository,
+                isAmbientMode = isAmbientMode,
+                startScreen = startScreen,
+                onKeepScreenOnChanged = { keepOn ->
+                    if (keepOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+            )
         }
     }
 
-    override fun getAmbientCallback(): AmbientModeSupport.AmbientCallback = object : AmbientModeSupport.AmbientCallback() {
-        override fun onEnterAmbient(ambientDetails: Bundle?) {
-            isAmbientMode = true
-        }
+    override fun getAmbientCallback(): AmbientModeSupport.AmbientCallback =
+        object : AmbientModeSupport.AmbientCallback() {
+            override fun onEnterAmbient(ambientDetails: Bundle?) {
+                isAmbientMode = true
+            }
 
-        override fun onExitAmbient() {
-            isAmbientMode = false
-        }
+            override fun onExitAmbient() {
+                isAmbientMode = false
+            }
 
-        override fun onUpdateAmbient() {
-            // Actualizar la pantalla cada minuto si es necesario
+            override fun onUpdateAmbient() {
+            }
         }
-    }
 }
 
 @Composable
-fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesRepository, isAmbientMode: Boolean, startScreen: String = "main") {
+fun GymNemoApp(
+    factory: ViewModelFactory,
+    prefRepository: UserPreferencesRepository,
+    isAmbientMode: Boolean,
+    startScreen: String = "main",
+    onKeepScreenOnChanged: (Boolean) -> Unit = {}
+) {
     val navController = rememberSwipeDismissableNavController()
     val settingsViewModel: SettingsViewModel = viewModel(factory = factory)
     val workoutViewModel: WorkoutViewModel = viewModel(factory = factory)
     val uiState by settingsViewModel.uiState.collectAsState()
+    val workoutState by workoutViewModel.workoutState.collectAsState()
+
+    // Mantém a tela ligada apenas enquanto houver treino ativo (economiza bateria fora do treino)
+    LaunchedEffect(workoutState.isActive) {
+        onKeepScreenOnChanged(workoutState.isActive)
+    }
 
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -185,7 +208,10 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                         val pierna = dataMap.getStringArrayList("pierna") ?: emptyList<String>()
                         val torso = dataMap.getStringArrayList("torso") ?: emptyList<String>()
 
-                        val prefs = context.getSharedPreferences("custom_exercises_prefs", android.content.Context.MODE_PRIVATE)
+                        val prefs = context.getSharedPreferences(
+                            "custom_exercises_prefs",
+                            android.content.Context.MODE_PRIVATE
+                        )
                         prefs.edit().apply {
                             putStringSet("brazo", brazo.toSet())
                             putStringSet("pierna", pierna.toSet())
@@ -207,80 +233,120 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                 startDestination = "splash"
             ) {
                 composable("splash") {
-                    var stage by remember { mutableStateOf(0) }
+                    val scale = remember { Animatable(0.6f) }
+                    val alpha = remember { Animatable(0f) }
+
                     LaunchedEffect(Unit) {
-                        delay(3000)
-                        stage = 1
-                        delay(4000)
-                        navController.navigate(startScreen) {
-                            popUpTo("splash") { inclusive = true }
+                        if (startScreen != "main") {
+                            navController.navigate(startScreen) {
+                                popUpTo("splash") { inclusive = true }
+                            }
+                        } else {
+                            launch {
+                                scale.animateTo(
+                                    targetValue = 1f,
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                            }
+                            alpha.animateTo(targetValue = 1f, animationSpec = tween(durationMillis = 280))
+                            delay(370)
+                            navController.navigate("main") {
+                                popUpTo("splash") { inclusive = true }
+                            }
                         }
                     }
+
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black),
+                            .background(Color(0xFF0A0D12)),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (stage == 0) {
-                            Icon(
+                        if (startScreen == "main") {
+                            Image(
                                 painter = painterResource(R.drawable.icono_app),
-                                contentDescription = "Logo",
-                                modifier = Modifier.size(80.dp),
-                                tint = Color.Unspecified
-                            )
-                        } else {
-                            AndroidView(
-                                factory = { ctx ->
-                                    ImageView(ctx).apply {
-                                        scaleType = ImageView.ScaleType.CENTER_CROP
-                                        try {
-                                            val source = ImageDecoder.createSource(ctx.assets, "yo_animado.gif")
-                                            val drawable = ImageDecoder.decodeDrawable(source)
-                                            setImageDrawable(drawable)
-                                            if (drawable is AnimatedImageDrawable) {
-                                                drawable.start()
-                                            }
-                                        } catch (e: Exception) {
-                                            e.printStackTrace()
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
+                                contentDescription = "Gym Control",
+                                modifier = Modifier
+                                    .size(104.dp)
+                                    .clip(CircleShape)
+                                    .graphicsLayer(
+                                        scaleX = scale.value,
+                                        scaleY = scale.value,
+                                        alpha = alpha.value
+                                    )
                             )
                         }
                     }
                 }
                 composable("main") {
                     val pagerState = rememberPagerState(pageCount = { 2 })
-                    HorizontalPager(state = pagerState) { page ->
-                        if (page == 0) {
-                            MainMenuPage(
-                                workoutViewModel = workoutViewModel,
-                                prefRepository = prefRepository,
-                                navController = navController
-                            )
-                        } else {
-                            HealthDashboardScreen(viewModel = workoutViewModel)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        HorizontalPager(state = pagerState) { page ->
+                            if (page == 0) {
+                                MainMenuPage(
+                                    workoutViewModel = workoutViewModel,
+                                    prefRepository = prefRepository,
+                                    navController = navController
+                                )
+                            } else {
+                                HealthDashboardScreen(viewModel = workoutViewModel)
+                            }
                         }
+                        HorizontalPageIndicator(
+                            pagerState = pagerState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp)
+                        )
                     }
                 }
                 composable("dashboard_menu") {
                     RadialThreeButtons(
-                        topContent = { Icon(painterResource(R.drawable.ic_dashboard), null, Modifier.fillMaxSize(0.6f), tint = Color.White) },
+                        topContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_dashboard),
+                                null,
+                                Modifier.fillMaxSize(0.6f),
+                                tint = Color.White
+                            )
+                        },
                         onTopClick = { navController.navigate("dashboard") },
-                        bottomRightContent = { Icon(Icons.Default.TrackChanges, null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        bottomRightContent = {
+                            Icon(
+                                Icons.Default.TrackChanges,
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onBottomRightClick = { navController.navigate("pr_category") },
-                        bottomLeftContent = { Icon(Icons.Default.Wifi, null, Modifier.fillMaxSize(0.5f), tint = Color(0xFF00E5FF)) },
+                        bottomLeftContent = {
+                            Icon(
+                                Icons.Default.Wifi,
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color(0xFF00E5FF)
+                            )
+                        },
                         onBottomLeftClick = {
-                            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-                            scope.launch {
+                            CoroutineScope(Dispatchers.IO).launch {
                                 val count = workoutViewModel.syncUnsyncedSessions()
-                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                CoroutineScope(Dispatchers.Main).launch {
                                     if (count > 0) {
-                                        Toast.makeText(context, "Sincronizado: $count entrenos", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context,
+                                            "Sincronizado: $count treinos",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     } else {
-                                        Toast.makeText(context, "Sincronización al día", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(
+                                            context,
+                                            "Sincronização em dia",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
                                     }
                                 }
                             }
@@ -289,11 +355,32 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                 }
                 composable("pr_category") {
                     RadialThreeButtons(
-                        topContent = { Icon(painterResource(R.drawable.ic_ejercicio_brazo), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        topContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_ejercicio_brazo),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onTopClick = { navController.navigate("pr_carousel/brazo") },
-                        bottomLeftContent = { Icon(painterResource(R.drawable.ic_ejercicio_pierna), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        bottomLeftContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_ejercicio_pierna),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onBottomLeftClick = { navController.navigate("pr_carousel/pierna") },
-                        bottomRightContent = { Icon(painterResource(R.drawable.ic_ejercicio_torso), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        bottomRightContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_ejercicio_torso),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onBottomRightClick = { navController.navigate("pr_carousel/torso") }
                     )
                 }
@@ -326,17 +413,38 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                 composable("train_category") {
                     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
                         RadialThreeButtons(
-                            topContent = { Icon(painterResource(R.drawable.ic_ejercicio_brazo), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                            topContent = {
+                                Icon(
+                                    painterResource(R.drawable.ic_ejercicio_brazo),
+                                    null,
+                                    Modifier.fillMaxSize(0.5f),
+                                    tint = Color.White
+                                )
+                            },
                             onTopClick = { navController.navigate("carousel/brazo") },
-                            bottomLeftContent = { Icon(painterResource(R.drawable.ic_ejercicio_pierna), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                            bottomLeftContent = {
+                                Icon(
+                                    painterResource(R.drawable.ic_ejercicio_pierna),
+                                    null,
+                                    Modifier.fillMaxSize(0.5f),
+                                    tint = Color.White
+                                )
+                            },
                             onBottomLeftClick = { navController.navigate("carousel/pierna") },
-                            bottomRightContent = { Icon(painterResource(R.drawable.ic_ejercicio_torso), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                            bottomRightContent = {
+                                Icon(
+                                    painterResource(R.drawable.ic_ejercicio_torso),
+                                    null,
+                                    Modifier.fillMaxSize(0.5f),
+                                    tint = Color.White
+                                )
+                            },
                             onBottomRightClick = { navController.navigate("carousel/torso") }
                         )
-                        
+
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFFFF007F))
                                 .clickable {
@@ -345,12 +453,12 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                                 .align(Alignment.Center),
                             contentAlignment = Alignment.Center
                         ) {
-                            androidx.wear.compose.material3.Text(
-                                text = "END",
+                            Text(
+                                text = "FIM",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.Black,
-                                fontSize = 9.sp
+                                fontSize = 10.sp
                             )
                         }
                     }
@@ -399,29 +507,29 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                     )
                 }
                 composable("pause_screen") {
-                    val state = workoutViewModel.workoutState.collectAsState().value
                     WorkoutPauseScreen(
                         viewModel = workoutViewModel,
                         isAmbientMode = isAmbientMode,
                         onRepeatClick = {
                             workoutViewModel.resumeWorkout()
                             navController.navigate("countdown") {
-                                popUpTo("active_workout") { inclusive = false }
+                                popUpTo("setup") { inclusive = false }
                             }
                         },
                         onRepeatLongClick = {
                             workoutViewModel.resumeWorkout()
-                            navController.navigate("countdown")
+                            navController.navigate("countdown") {
+                                popUpTo("setup") { inclusive = false }
+                            }
                         },
                         onNewSetClick = {
                             workoutViewModel.stopAndSaveWorkout {
-                                navController.navigate("main") {
-                                    popUpTo("main") { inclusive = true }
+                                navController.navigate("train_category") {
+                                    popUpTo("main") { inclusive = false }
                                 }
                             }
                         },
                         onCenterTimerClick = {
-                            // Si el contador automático registró reps, ir directo al peso
                             val autoReps = workoutViewModel.workoutState.value.autoReps
                             if (autoReps > 0) {
                                 navController.navigate("log_weight/$autoReps/rest")
@@ -461,7 +569,7 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                         value = workoutViewModel.shouldSuggestOverload(exerciseName)
                     }
 
-                    val lastSetState = produceState<WorkoutSet?>(initialValue = null as WorkoutSet?, exerciseName) {
+                    val lastSetState = produceState<WorkoutSet?>(initialValue = null, exerciseName) {
                         value = workoutViewModel.getLastSetsForExercise(exerciseName).firstOrNull()
                     }
 
@@ -474,13 +582,16 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                         suggestOverload = suggestOverloadState.value,
                         lastReps = lastSetState.value?.reps,
                         lastWeight = lastSetState.value?.weightKg,
+                        onRepsClick = {
+                            navController.navigate("log_reps/$action") {
+                                popUpTo("pause_screen") { inclusive = false }
+                            }
+                        },
                         onValueSelected = { weight ->
-                            workoutViewModel.logSet(weight.toFloat(), reps)
+                            val elapsedRest = workoutViewModel.getElapsedRestSeconds()
+                            workoutViewModel.logSet(weight.toFloat(), reps, restSeconds = elapsedRest)
                             when (action) {
-                                "repeat" -> {
-                                    navController.popBackStack("pause_screen", false)
-                                }
-                                "rest" -> {
+                                "repeat", "rest" -> {
                                     navController.popBackStack("pause_screen", false)
                                 }
                                 "change" -> {
@@ -510,20 +621,20 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(20.dp)
                         ) {
-                            androidx.wear.compose.material3.Text(
-                                text = "¿SEGURO TERMINAR\nENTRENAMIENTO?",
+                            Text(
+                                text = "ENCERRAR\nTREINO?",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
                                 textAlign = TextAlign.Center,
-                                fontSize = 13.sp
+                                fontSize = 15.sp
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(48.dp)
                                     .clip(CircleShape)
                                     .background(Color(0xFFFF007F))
                                     .clickable {
@@ -536,12 +647,12 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                androidx.wear.compose.material3.Text(
-                                    text = "END",
+                                Text(
+                                    text = "FIM",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color.Black,
-                                    fontSize = 9.sp
+                                    fontSize = 11.sp
                                 )
                             }
                         }
@@ -559,10 +670,17 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                     var progress by remember { mutableStateOf(0f) }
                     val coroutineScope = rememberCoroutineScope()
                     val haptic = LocalHapticFeedback.current
-                    var startTime by remember { mutableStateOf(0L) }
+                    var startTime by remember { mutableLongStateOf(0L) }
 
                     RadialThreeButtons(
-                        topContent = { Icon(painterResource(R.drawable.ic_calendario), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        topContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_calendario),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onTopClick = { navController.navigate("objectives") },
                         bottomLeftContent = {
                             Box(
@@ -574,7 +692,6 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                                                 startTime = System.currentTimeMillis()
                                                 progress = 0f
                                                 val job = coroutineScope.launch {
-                                                    val duration = 7000f // 7 segundos
                                                     val steps = 70
                                                     val stepTime = 100L
                                                     for (i in 1..steps) {
@@ -604,7 +721,6 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                                     .drawWithContent {
                                         drawContent()
                                         if (progress > 0f) {
-                                            // Dibujar el arco de carga celeste neón alrededor del icono
                                             drawArc(
                                                 color = Color(0xFF00E5FF),
                                                 startAngle = -90f,
@@ -625,19 +741,47 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                             }
                         },
                         onBottomLeftClick = {
-                            // Handled by pointerInput inside bottomLeftContent
+                            // Tratado no pointerInput acima
                         },
-                        bottomRightContent = { Icon(painterResource(R.drawable.ic_peso_bascula), null, Modifier.fillMaxSize(0.6f), tint = Color.White) },
+                        bottomRightContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_peso_bascula),
+                                null,
+                                Modifier.fillMaxSize(0.6f),
+                                tint = Color.White
+                            )
+                        },
                         onBottomRightClick = { navController.navigate("picker_weight") }
                     )
                 }
                 composable("objectives") {
                     RadialThreeButtons(
-                        topContent = { Icon(painterResource(R.drawable.ic_ejercicio_brazo), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        topContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_ejercicio_brazo),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onTopClick = { navController.navigate("body_settings/brazo") },
-                        bottomLeftContent = { Icon(painterResource(R.drawable.ic_ejercicio_pierna), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        bottomLeftContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_ejercicio_pierna),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onBottomLeftClick = { navController.navigate("body_settings/pierna") },
-                        bottomRightContent = { Icon(painterResource(R.drawable.ic_ejercicio_torso), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+                        bottomRightContent = {
+                            Icon(
+                                painterResource(R.drawable.ic_ejercicio_torso),
+                                null,
+                                Modifier.fillMaxSize(0.5f),
+                                tint = Color.White
+                            )
+                        },
                         onBottomRightClick = { navController.navigate("body_settings/torso") }
                     )
                 }
@@ -650,7 +794,7 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                 }
                 composable("frequency/{part}") { backStackEntry ->
                     val part = backStackEntry.arguments?.getString("part") ?: ""
-                    val currentDays = when(part) {
+                    val currentDays = when (part) {
                         "brazo" -> uiState.brazoDays
                         "pierna" -> uiState.piernaDays
                         "torso" -> uiState.torsoDays
@@ -663,7 +807,7 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                 }
                 composable("kcal/{part}") { backStackEntry ->
                     val part = backStackEntry.arguments?.getString("part") ?: ""
-                    val currentKcal = when(part) {
+                    val currentKcal = when (part) {
                         "brazo" -> uiState.brazoKcal
                         "pierna" -> uiState.piernaKcal
                         "torso" -> uiState.torsoKcal
@@ -711,7 +855,7 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                 }
                 composable("picker_year") {
                     NumberPickerScreen(
-                        label = "AÑO",
+                        label = "ANO",
                         initialValue = uiState.birthYear,
                         range = 1940..2020,
                         onValueSelected = {
@@ -721,77 +865,85 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
                     )
                 }
                 composable("easter_egg") {
-                    val context = LocalContext.current
                     val coroutineScope = rememberCoroutineScope()
-                    var updateStatus by remember { mutableStateOf("Actualizar") }
+                    var updateStatus by remember { mutableStateOf("Atualizar") }
+                    var syncStatus by remember { mutableStateOf("Sincronizar") }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black),
+                            .background(Color(0xFF0A0D12)),
                         contentAlignment = Alignment.Center
                     ) {
-                        AndroidView(
-                            factory = { ctx ->
-                                ImageView(ctx).apply {
-                                    scaleType = ImageView.ScaleType.CENTER_CROP
-                                    try {
-                                        val source = ImageDecoder.createSource(ctx.assets, "yo_animado.gif")
-                                        val drawable = ImageDecoder.decodeDrawable(source)
-                                        setImageDrawable(drawable)
-                                        if (drawable is AnimatedImageDrawable) {
-                                            drawable.start()
-                                        }
-                                    } catch (e: Exception) {
-                                        e.printStackTrace()
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize().graphicsLayer(alpha = 0.3f)
+                        Image(
+                            painter = painterResource(R.drawable.icono_app),
+                            contentDescription = "Gym Control",
+                            modifier = Modifier
+                                .size(140.dp)
+                                .clip(CircleShape)
+                                .alpha(0.18f)
                         )
-                        androidx.compose.foundation.layout.Column(
+                        Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(16.dp)
                         ) {
-                            Text("GymNemo Watch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF00E5FF), fontSize = 11.sp)
-                            Text("v1.0.0", style = MaterialTheme.typography.labelSmall, color = Color.Gray, fontSize = 8.sp)
-                            Text("Autor: JMCG", style = MaterialTheme.typography.labelSmall, color = Color.White, fontSize = 9.sp)
-                            Text("¡Cuidado con la hipoxia y dale caña al hierro! 🏋️‍♂️💀", style = MaterialTheme.typography.labelSmall, color = Color(0xFFFF007F), fontSize = 8.sp, textAlign = TextAlign.Center)
-                            Text("Copyright © 2026 jmcaamanog", style = MaterialTheme.typography.labelSmall, color = Color.Gray, fontSize = 7.sp)
+                            Text(
+                                text = "Gym Control",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF00E5FF),
+                                fontSize = 14.sp
+                            )
+                            Text(
+                                text = "v1.2 — Galaxy Watch",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.LightGray,
+                                fontSize = 9.sp
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
-                            
-                            androidx.compose.foundation.layout.Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            Text(
+                                text = "Uso pessoal • Wear OS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF39FF14),
+                                fontSize = 9.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                androidx.wear.compose.material3.Button(
+                                Button(
                                     onClick = {
                                         updateStatus = "Buscando..."
-                                        checkAppUpdate(context) { version, url ->
+                                        checkAppUpdate(context) { version, _ ->
                                             updateStatus = "v$version!"
                                         }
                                     },
-                                    modifier = Modifier.height(24.dp),
+                                    modifier = Modifier.height(28.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
                                 ) {
-                                    Text(updateStatus, fontSize = 8.sp)
+                                    Text(updateStatus, fontSize = 9.sp)
                                 }
 
-                                var syncStatus by remember { mutableStateOf("Sincronizar") }
-                                androidx.wear.compose.material3.Button(
+                                Button(
                                     onClick = {
                                         syncStatus = "Enviando..."
                                         coroutineScope.launch {
                                             val count = workoutViewModel.syncUnsyncedSessions()
-                                            syncStatus = if (count > 0) "Enviado: $count" else "Al día"
+                                            syncStatus = if (count > 0) "Enviado: $count" else "Em dia"
                                             delay(2000)
                                             syncStatus = "Sincronizar"
                                         }
                                     },
-                                    modifier = Modifier.height(24.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00E5FF), contentColor = Color.Black)
+                                    modifier = Modifier.height(28.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF00E5FF),
+                                        contentColor = Color.Black
+                                    )
                                 ) {
-                                    Text(syncStatus, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    Text(syncStatus, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -803,7 +955,7 @@ fun GymNemoApp(factory: ViewModelFactory, prefRepository: UserPreferencesReposit
 }
 
 fun checkAppUpdate(context: android.content.Context, onUpdateAvailable: (String, String) -> Unit) {
-    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+    CoroutineScope(Dispatchers.IO).launch {
         try {
             val url = java.net.URL("https://api.github.com/repos/marceloasl99/wearos-gym-app/releases/latest")
             val connection = url.openConnection() as java.net.HttpURLConnection
@@ -817,7 +969,7 @@ fun checkAppUpdate(context: android.content.Context, onUpdateAvailable: (String,
                 val downloadUrl = if (assets.length() > 0) assets.getJSONObject(0).getString("browser_download_url") else ""
                 val localVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName
                 if (remoteVersion != localVersion) {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
                         onUpdateAvailable(remoteVersion, downloadUrl)
                     }
                 }
@@ -835,7 +987,7 @@ fun MainMenuPage(
     navController: androidx.navigation.NavHostController
 ) {
     val recoveryState by prefRepository.activeWorkoutStateFlow.collectAsState(
-        initial = com.jmcaamanog.gymnemo.data.datastore.ActiveWorkoutRecoveryState(false, "", "", 0, 0f)
+        initial = ActiveWorkoutRecoveryState(false, "", "", 0, 0f)
     )
 
     var showRecoveryDialog by remember { mutableStateOf(false) }
@@ -848,28 +1000,54 @@ fun MainMenuPage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         RadialThreeButtons(
-            topContent = { Icon(painterResource(R.drawable.ic_dashboard), null, Modifier.fillMaxSize(0.6f), tint = Color.White) },
+            topContent = {
+                Icon(
+                    painterResource(R.drawable.ic_dashboard),
+                    null,
+                    Modifier.fillMaxSize(0.6f),
+                    tint = Color.White
+                )
+            },
             onTopClick = { navController.navigate("dashboard_menu") },
-            bottomLeftContent = { Icon(painterResource(R.drawable.ic_pesa_gym), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+            bottomLeftContent = {
+                Icon(
+                    painterResource(R.drawable.ic_pesa_gym),
+                    null,
+                    Modifier.fillMaxSize(0.5f),
+                    tint = Color.White
+                )
+            },
             onBottomLeftClick = { navController.navigate("train_category") },
-            bottomRightContent = { Icon(painterResource(R.drawable.ic_ajustes), null, Modifier.fillMaxSize(0.5f), tint = Color.White) },
+            bottomRightContent = {
+                Icon(
+                    painterResource(R.drawable.ic_ajustes),
+                    null,
+                    Modifier.fillMaxSize(0.5f),
+                    tint = Color.White
+                )
+            },
             onBottomRightClick = { navController.navigate("settings") }
         )
 
         if (showRecoveryDialog) {
-            androidx.wear.compose.material3.AlertDialog(
+            AlertDialog(
                 visible = showRecoveryDialog,
                 onDismissRequest = {
                     showRecoveryDialog = false
-                    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-                    scope.launch {
+                    CoroutineScope(Dispatchers.IO).launch {
                         prefRepository.saveActiveWorkoutState(false)
                     }
                 },
-                title = { androidx.wear.compose.material3.Text("¿Reanudar entreno?", textAlign = TextAlign.Center) },
-                text = { androidx.wear.compose.material3.Text("Se detectó una sesión de ${recoveryState.bodyPart.uppercase()}.", fontSize = 11.sp, textAlign = TextAlign.Center) },
+                title = { Text("Retomar treino?", textAlign = TextAlign.Center) },
+                text = {
+                    Text(
+                        "Sessão anterior detectada.",
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center
+                    )
+                },
                 confirmButton = {
-                    androidx.wear.compose.material3.Button(
+                    Button(
                         onClick = {
                             showRecoveryDialog = false
                             workoutViewModel.startWorkout(
@@ -881,20 +1059,19 @@ fun MainMenuPage(
                             navController.navigate("active_workout")
                         }
                     ) {
-                        androidx.wear.compose.material3.Text("SÍ")
+                        Text("SIM")
                     }
                 },
                 dismissButton = {
-                    androidx.wear.compose.material3.Button(
+                    Button(
                         onClick = {
                             showRecoveryDialog = false
-                            val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-                            scope.launch {
+                            CoroutineScope(Dispatchers.IO).launch {
                                 prefRepository.saveActiveWorkoutState(false)
                             }
                         }
                     ) {
-                        androidx.wear.compose.material3.Text("NO")
+                        Text("NÃO")
                     }
                 }
             )

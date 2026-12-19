@@ -1,12 +1,13 @@
 package com.jmcaamanog.gymnemo.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jmcaamanog.gymnemo.data.datastore.UserPreferences
 import com.jmcaamanog.gymnemo.data.db.PersonalRecordTuple
 import com.jmcaamanog.gymnemo.data.db.WorkoutSession
 import com.jmcaamanog.gymnemo.data.db.WorkoutSet
 import com.jmcaamanog.gymnemo.data.repository.WorkoutRepository
+import com.jmcaamanog.gymnemo.sensor.RepSensitivity
 import com.jmcaamanog.gymnemo.sensor.WorkoutSensorManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,7 +18,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import kotlin.random.Random
+
+data class HrZoneInfo(
+    val zone: Int,
+    val name: String,
+    val percent: Int,
+    val colorHex: Long
+)
 
 data class ActiveWorkoutState(
     val isActive: Boolean = false,
@@ -35,7 +42,9 @@ data class ActiveWorkoutState(
     val maxHeartRate: Int = 0,
     val targetSets: Int = 3,
     val targetReps: Int = 12,
-    val dayElapsedSeconds: Long = 0
+    val dayElapsedSeconds: Long = 0,
+    val customRestTargetSeconds: Int? = null,
+    val repSensitivity: RepSensitivity = RepSensitivity.MEDIUM
 )
 
 data class WeekStats(
@@ -61,6 +70,18 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
 
     init {
         loadCustomExercises()
+
+        val gymPrefs = repository.context.getSharedPreferences("gym_prefs", Context.MODE_PRIVATE)
+        val savedSensitivityIndex = gymPrefs.getInt("rep_sensitivity", RepSensitivity.MEDIUM.ordinal)
+        val initialSensitivity = RepSensitivity.entries.getOrElse(savedSensitivityIndex) { RepSensitivity.MEDIUM }
+        sensorManager.setSensitivity(initialSensitivity)
+        _workoutState.update { it.copy(repSensitivity = initialSensitivity) }
+
+        viewModelScope.launch {
+            repository.userPreferencesFlow.collect { prefs ->
+                _workoutState.update { it.copy(birthYear = prefs.birthYear) }
+            }
+        }
         viewModelScope.launch {
             sensorManager.repCount.collect { reps ->
                 _workoutState.update { it.copy(autoReps = reps) }
@@ -70,20 +91,58 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
             sensorManager.heartRateBpm.collect { bpm ->
                 if (bpm > 0) {
                     _workoutState.update { state ->
-                        state.copy(
-                            heartRateBpm = bpm,
-                            heartRateSum = state.heartRateSum + bpm,
-                            heartRateSamples = state.heartRateSamples + 1,
-                            maxHeartRate = maxOf(state.maxHeartRate, bpm)
-                        )
+                        if (state.isActive) {
+                            state.copy(
+                                heartRateBpm = bpm,
+                                heartRateSum = state.heartRateSum + bpm,
+                                heartRateSamples = state.heartRateSamples + 1,
+                                maxHeartRate = maxOf(state.maxHeartRate, bpm)
+                            )
+                        } else {
+                            state.copy(heartRateBpm = bpm)
+                        }
                     }
                 }
             }
         }
     }
 
+    fun getHrZone(bpm: Int): HrZoneInfo? {
+        if (bpm <= 0) return null
+        val age = (Calendar.getInstance().get(Calendar.YEAR) - _workoutState.value.birthYear).coerceIn(10, 100)
+        val maxHr = (208 - 0.7 * age).toInt().coerceAtLeast(100)
+        val pct = (bpm * 100 / maxHr).coerceIn(0, 100)
+        return when {
+            pct < 60 -> HrZoneInfo(1, "Leve", pct, 0xFF64B5F6L)
+            pct < 70 -> HrZoneInfo(2, "Queima", pct, 0xFF39FF14L)
+            pct < 80 -> HrZoneInfo(3, "Aeróbico", pct, 0xFFFFEB3BL)
+            pct < 90 -> HrZoneInfo(4, "Intenso", pct, 0xFFFF9800L)
+            else -> HrZoneInfo(5, "Máximo", pct, 0xFFFF007FL)
+        }
+    }
+
+    fun startHealthMonitor() {
+        sensorManager.startHeartRate()
+    }
+
+    fun stopHealthMonitor() {
+        if (!_workoutState.value.isActive) {
+            sensorManager.stopHeartRate()
+        }
+    }
+
+    fun cycleRepSensitivity() {
+        val entries = RepSensitivity.entries
+        val current = _workoutState.value.repSensitivity
+        val next = entries[(current.ordinal + 1) % entries.size]
+        sensorManager.setSensitivity(next)
+        val gymPrefs = repository.context.getSharedPreferences("gym_prefs", Context.MODE_PRIVATE)
+        gymPrefs.edit().putInt("rep_sensitivity", next.ordinal).apply()
+        _workoutState.update { it.copy(repSensitivity = next) }
+    }
+
     fun loadCustomExercises() {
-        val prefs = repository.context.getSharedPreferences("custom_exercises_prefs", android.content.Context.MODE_PRIVATE)
+        val prefs = repository.context.getSharedPreferences("custom_exercises_prefs", Context.MODE_PRIVATE)
         val map = mutableMapOf<String, List<String>>()
         listOf("brazo", "pierna", "torso").forEach { part ->
             val set = prefs.getStringSet(part, emptySet()) ?: emptySet()
@@ -93,7 +152,7 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
     }
 
     fun addCustomExercise(bodyPart: String, name: String) {
-        val prefs = repository.context.getSharedPreferences("custom_exercises_prefs", android.content.Context.MODE_PRIVATE)
+        val prefs = repository.context.getSharedPreferences("custom_exercises_prefs", Context.MODE_PRIVATE)
         val partKey = bodyPart.lowercase()
         val currentSet = prefs.getStringSet(partKey, emptySet())?.toMutableSet() ?: mutableSetOf()
         currentSet.add(name)
@@ -101,7 +160,7 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         loadCustomExercises()
     }
 
-    // Selección pendiente (ejercicio elegido, aún sin iniciar)
+    // Seleção pendente (exercício escolhido, ainda sem iniciar)
     var pendingBodyPart: String = ""
     var pendingExercise: String = ""
 
@@ -112,9 +171,9 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         pendingExercise = exercise
     }
 
-    // Objetivos por ejercicio (series x reps), persistidos en SharedPreferences
+    // Objetivos por exercício (séries x reps), persistidos em SharedPreferences
     fun getTargetFor(exercise: String): Pair<Int, Int> {
-        val prefs = repository.context.getSharedPreferences("exercise_targets", android.content.Context.MODE_PRIVATE)
+        val prefs = repository.context.getSharedPreferences("exercise_targets", Context.MODE_PRIVATE)
         val raw = prefs.getString(exercise, null) ?: return 3 to 12
         val parts = raw.split("x")
         val sets = parts.getOrNull(0)?.toIntOrNull() ?: 3
@@ -123,13 +182,12 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
     }
 
     fun saveTargetFor(exercise: String, sets: Int, reps: Int) {
-        val prefs = repository.context.getSharedPreferences("exercise_targets", android.content.Context.MODE_PRIVATE)
+        val prefs = repository.context.getSharedPreferences("exercise_targets", Context.MODE_PRIVATE)
         prefs.edit().putString(exercise, "${sets}x$reps").apply()
     }
 
     private var timerJob: Job? = null
 
-    // Obtenemos los rings de progreso de calorías para hoy
     fun getKcalTrainedToday(bodyPart: String): kotlinx.coroutines.flow.Flow<Int> {
         val startOfToday = getStartOfTodayTimestamp()
         return repository.getKcalForPartSince(bodyPart, startOfToday)
@@ -149,12 +207,14 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         targetReps: Int = 12
     ) {
         timerJob?.cancel()
-        sensorManager.start()
+        // Inicia apenas a FC durante a contagem regressiva; contagem de reps começa em beginActiveSet()
+        sensorManager.startHeartRate()
+        sensorManager.pauseRepCounting()
         sensorManager.resetReps()
 
-        // Inicio del "día de treino": se reinicia si cambió la fecha
+        // Início do "dia de treino": reinicia se mudou a data
         val today = getStartOfTodayTimestamp()
-        val prefs = repository.context.getSharedPreferences("gym_day", android.content.Context.MODE_PRIVATE)
+        val prefs = repository.context.getSharedPreferences("gym_day", Context.MODE_PRIVATE)
         val savedDate = prefs.getLong("date", 0L)
         if (savedDate != today) {
             gymDayStartMs = System.currentTimeMillis()
@@ -168,6 +228,7 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
 
         viewModelScope.launch {
             val userPrefs = repository.userPreferencesFlow.first()
+            val currentSensitivity = _workoutState.value.repSensitivity
             _workoutState.update {
                 ActiveWorkoutState(
                     isActive = true,
@@ -178,13 +239,13 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
                     loggedSets = emptyList(),
                     birthYear = userPrefs.birthYear,
                     targetSets = targetSets,
-                    targetReps = targetReps
+                    targetReps = targetReps,
+                    repSensitivity = currentSensitivity
                 )
             }
 
-            // Iniciar cronómetro de entrenamiento
             timerJob = launch {
-                val age = Calendar.getInstance().get(Calendar.YEAR) - userPrefs.birthYear
+                val age = (Calendar.getInstance().get(Calendar.YEAR) - userPrefs.birthYear).coerceIn(10, 100)
                 val isMale = userPrefs.isMale
                 val weight = userPrefs.currentWeightKg
 
@@ -196,9 +257,23 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
                             (System.currentTimeMillis() - gymDayStartMs) / 1000
                         } else 0L
 
-                        // Fallback METs para calorías
-                        val met = if (state.bodyPart.lowercase() == "pierna") 6.0 else 5.0
-                        val kcalBurnedPerSecond = (met * 3.5 * weight) / (200.0 * 60.0)
+                        // Cálculo calórico via fórmula Keytel quando FC >= 50 bpm; caso contrário fallback MET
+                        val kcalBurnedPerSecond = if (state.heartRateBpm >= 50) {
+                            val hr = state.heartRateBpm.toDouble()
+                            val kcalPerMin = if (isMale) {
+                                (-55.0969 + (0.6309 * hr) + (0.1988 * weight) + (0.2017 * age)) / 4.184
+                            } else {
+                                (-20.4022 + (0.4472 * hr) - (0.1263 * weight) + (0.074 * age)) / 4.184
+                            }
+                            (kcalPerMin / 60.0).coerceAtLeast(0.0)
+                        } else {
+                            val met = when {
+                                state.isPaused -> 2.0
+                                state.bodyPart.lowercase() == "pierna" -> 6.0
+                                else -> 5.0
+                            }
+                            (met * 3.5 * weight) / (200.0 * 60.0)
+                        }
 
                         val updatedKcal = (state.accumulatedKcal + kcalBurnedPerSecond).coerceAtLeast(0.0)
 
@@ -225,9 +300,21 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         }
     }
 
+    /** Ativa a contagem automática de repetições quando a série efetivamente começa. */
+    fun beginActiveSet() {
+        sensorManager.resetReps()
+        sensorManager.startRepCounting()
+        _workoutState.update {
+            it.copy(
+                isPaused = false,
+                customRestTargetSeconds = null
+            )
+        }
+    }
+
     var restStartTime: Long = 0L
-    
-    // Variables temporales para mostrar estadísticas en la pantalla de completado
+
+    // Variáveis temporárias para exibir estatísticas na tela de resumo
     var lastSessionDuration: Long = 0L
     var lastSessionStart: Long = 0L
     var lastSessionEnd: Long = 0L
@@ -237,23 +324,37 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
     var lastSessionTotalReps: Int = 0
 
     fun pauseWorkout() {
+        sensorManager.pauseRepCounting()
         restStartTime = System.currentTimeMillis()
         _workoutState.update { it.copy(isPaused = true) }
     }
 
     fun resumeWorkout() {
+        // Contagem de reps só volta a rodar em beginActiveSet() após o countdown
         _workoutState.update { it.copy(isPaused = false) }
     }
 
+    fun adjustRestTarget(currentDefault: Int, deltaSeconds: Int) {
+        _workoutState.update { state ->
+            val base = state.customRestTargetSeconds ?: currentDefault
+            val updated = (base + deltaSeconds).coerceIn(15, 300)
+            state.copy(customRestTargetSeconds = updated)
+        }
+    }
+
+    fun getElapsedRestSeconds(): Int {
+        if (restStartTime <= 0L) return 90
+        return ((System.currentTimeMillis() - restStartTime) / 1000L).toInt().coerceAtLeast(0)
+    }
+
     fun updateGpsTrack(pointsJson: String, avgSpeed: Float) {
-        // Por ahora solo actualizamos el estado si es necesario, 
-        // o guardamos para la sesión final
+        // Reservado para persistência futura da trilha GPS
     }
 
     fun logSet(weight: Float, reps: Int, restSeconds: Int = 90) {
         val state = _workoutState.value
         val newSet = WorkoutSet(
-            sessionId = 0, // Se actualizará al guardar
+            sessionId = 0, // Atualizado ao salvar
             exerciseName = state.exerciseName,
             weightKg = weight,
             reps = reps,
@@ -270,6 +371,8 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
 
         viewModelScope.launch {
             val state = _workoutState.value
+            val preservedBirthYear = state.birthYear
+            val preservedSensitivity = state.repSensitivity
             if (state.isActive) {
                 val endTimestamp = System.currentTimeMillis()
                 val startTimestamp = endTimestamp - (state.durationSeconds * 1000)
@@ -277,7 +380,6 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
                 val avgHr = if (state.heartRateSamples > 0) state.heartRateSum / state.heartRateSamples else 0
                 val totalReps = state.loggedSets.sumOf { it.reps }
 
-                // Guardar estadísticas para la pantalla de completado
                 lastSessionDuration = state.durationSeconds
                 lastSessionStart = startTimestamp
                 lastSessionEnd = endTimestamp
@@ -301,7 +403,12 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
                 repository.preferencesRepository.saveActiveWorkoutState(inProgress = false)
             }
 
-            _workoutState.update { ActiveWorkoutState() } // Resetear estado
+            _workoutState.update {
+                ActiveWorkoutState(
+                    birthYear = preservedBirthYear,
+                    repSensitivity = preservedSensitivity
+                )
+            }
             onComplete()
         }
     }
@@ -325,9 +432,8 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
     suspend fun shouldSuggestOverload(exerciseName: String): Boolean {
         return try {
             val lastSets = repository.getLastSetsForExercise(exerciseName)
-            // Si el usuario levantó un peso con éxito >= 10 reps en la última sesión, sugerimos sobrecarga
             lastSets.any { it.reps >= 10 }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -348,7 +454,7 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
             calendar.set(Calendar.MILLISECOND, 0)
             val startOfWeek = calendar.timeInMillis
             repository.hasTrainedExerciseSince(exerciseName, startOfWeek)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }

@@ -66,7 +66,7 @@ fun PersonalRecordScreen(
                 // Icono de Diana estilizado
                 Icon(
                     imageVector = Icons.Default.TrackChanges,
-                    contentDescription = "Récord Personal",
+                    contentDescription = "Recorde Pessoal",
                     modifier = Modifier.size(24.dp),
                     tint = if (prState != null) Color(0xFF00E5FF) else Color.Gray
                 )
@@ -114,14 +114,14 @@ fun PersonalRecordScreen(
                 } else {
                     // Si no hay datos aún
                     Text(
-                        text = "Sin récords aún",
+                        text = "Sem recordes ainda",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.Gray,
                         fontSize = 12.sp
                     )
                     Text(
-                        text = "¡A entrenar!",
+                        text = "Bora treinar!",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.Gray.copy(alpha = 0.6f),
                         fontSize = 9.sp
@@ -144,7 +144,7 @@ fun PersonalRecordScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
-                        contentDescription = "Atrás",
+                        contentDescription = "Voltar",
                         modifier = Modifier.size(14.dp)
                     )
                 }

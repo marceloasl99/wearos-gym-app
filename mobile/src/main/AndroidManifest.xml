@@ -7,7 +7,7 @@
     <application
         android:allowBackup="true"
         android:icon="@drawable/icono_app"
-        android:label="GymNemo Mobile"
+        android:label="Gym Control Mobile"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         

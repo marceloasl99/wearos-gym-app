@@ -24,8 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import com.jmcaamanog.gymnemo.util.WatchHaptics
 
 @Composable
 fun WorkoutSetupScreen(
@@ -43,7 +43,7 @@ fun WorkoutSetupScreen(
 ) {
     var sets by remember { mutableIntStateOf(initialSets.coerceIn(1, 10)) }
     var reps by remember { mutableIntStateOf(initialReps.coerceIn(1, 50)) }
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
 
     ScreenScaffold(timeText = {}) {
         Box(
@@ -55,68 +55,88 @@ fun WorkoutSetupScreen(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxSize().padding(10.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Text(
                     text = exerciseName,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Gray,
+                    color = Color.LightGray,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
-                    fontSize = 12.sp
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp)
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Series
                 SetupRow(
-                    label = "SERIES",
+                    label = "SÉRIES",
                     value = sets,
-                    onMinus = { if (sets > 1) { sets--; haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) } },
-                    onPlus = { if (sets < 10) { sets++; haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) } }
+                    onMinus = {
+                        if (sets > 1) {
+                            sets--
+                            WatchHaptics.tick(context)
+                        }
+                    },
+                    onPlus = {
+                        if (sets < 10) {
+                            sets++
+                            WatchHaptics.tick(context)
+                        }
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Reps
                 SetupRow(
                     label = "REPS",
                     value = reps,
-                    onMinus = { if (reps > 1) { reps--; haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) } },
-                    onPlus = { if (reps < 50) { reps++; haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) } }
+                    onMinus = {
+                        if (reps > 1) {
+                            reps--
+                            WatchHaptics.tick(context)
+                        }
+                    },
+                    onPlus = {
+                        if (reps < 50) {
+                            reps++
+                            WatchHaptics.tick(context)
+                        }
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "META: ${sets}x$reps",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFF00E5FF),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                // Botón OK central
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(46.dp)
                         .clip(CircleShape)
                         .background(Color(0xFF39FF14))
                         .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            WatchHaptics.go(context)
                             onConfirm(sets, reps)
                         },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "OK",
+                        text = "VAI",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.Black,
-                        fontSize = 10.sp
+                        fontSize = 12.sp
                     )
                 }
             }
@@ -133,6 +153,7 @@ private fun SetupRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
@@ -140,23 +161,22 @@ private fun SetupRow(
             style = MaterialTheme.typography.labelSmall,
             color = Color.Gray,
             fontWeight = FontWeight.Bold,
-            fontSize = 9.sp,
-            modifier = Modifier.weight(1f)
+            fontSize = 10.sp,
+            modifier = Modifier.width(46.dp)
         )
         StepperButton(text = "-", onClick = onMinus)
-        Spacer(modifier = Modifier.size(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = "$value",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Black,
             color = Color.White,
-            fontSize = 22.sp,
-            modifier = Modifier.width(34.dp),
+            fontSize = 24.sp,
+            modifier = Modifier.width(36.dp),
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.size(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         StepperButton(text = "+", onClick = onPlus)
-        Spacer(modifier = Modifier.weight(1f))
     }
 }
 
@@ -164,10 +184,10 @@ private fun SetupRow(
 private fun StepperButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(30.dp)
+            .size(38.dp)
             .clip(CircleShape)
-            .background(Color.DarkGray)
-            .border(1.dp, Color.Gray.copy(alpha = 0.4f), CircleShape)
+            .background(Color(0xFF262A30))
+            .border(1.dp, Color.Gray.copy(alpha = 0.45f), CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -175,7 +195,7 @@ private fun StepperButton(text: String, onClick: () -> Unit) {
             text = text,
             color = Color.White,
             fontWeight = FontWeight.Black,
-            fontSize = 16.sp
+            fontSize = 18.sp
         )
     }
 }

@@ -21,7 +21,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
         }
         return ShortTextComplicationData.Builder(
             text = PlainComplicationText.Builder("150kcal").build(),
-            contentDescription = PlainComplicationText.Builder("GymNemo Kcal").build()
+            contentDescription = PlainComplicationText.Builder("Gym Control Kcal").build()
         ).build()
     }
 
@@ -57,7 +57,7 @@ class MainComplicationService : SuspendingComplicationDataSourceService() {
 
         return ShortTextComplicationData.Builder(
             text = PlainComplicationText.Builder("${totalKcal}kcal").build(),
-            contentDescription = PlainComplicationText.Builder("Calorías hoy").build()
+            contentDescription = PlainComplicationText.Builder("Calorias hoje").build()
         )
             .setTapAction(pendingIntent)
             .build()
