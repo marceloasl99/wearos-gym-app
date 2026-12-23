@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
 }
 
 android {
@@ -16,8 +15,8 @@ android {
         applicationId "com.spiderdk.nemorep"
         minSdk 30
         targetSdk 36
-        versionCode 4
-        versionName "2.0"
+        versionCode 5
+        versionName "2.1"
 
     }
 
@@ -41,45 +40,12 @@ android {
 dependencies {
     implementation platform(libs.compose.bom)
     implementation libs.activity.compose
-    implementation libs.compose.foundation
-    implementation libs.compose.material3
     implementation libs.material3
-    implementation libs.compose.ui.tooling
     implementation libs.core.splashscreen
-    implementation libs.guava
-    implementation libs.play.services.wearable
-    implementation libs.wear
-    implementation libs.protolayout
-    implementation libs.protolayout.material3
-    implementation libs.tiles
-    implementation libs.tiles.tooling.preview
     implementation libs.ui
     implementation libs.ui.graphics
-    implementation libs.ui.tooling.preview
-    implementation libs.watchface.complications.data.source.ktx
-    implementation libs.wear.tooling.preview
-
-    // Room
-    implementation libs.room.runtime
-    implementation libs.room.ktx
-    ksp libs.room.compiler
-
-    // DataStore
-    implementation libs.datastore.preferences
 
     // Lifecycle
     implementation libs.lifecycle.viewmodel.compose
     implementation libs.lifecycle.runtime.compose
-
-    // Navigation
-    implementation libs.wearNavigation
-
-    // Icons
-    implementation libs.material.icons.extended
-    androidTestImplementation platform(libs.compose.bom)
-    androidTestImplementation libs.ui.test.junit4
-    debugImplementation libs.tiles.renderer
-    debugImplementation libs.tiles.tooling
-    debugImplementation libs.ui.test.manifest
-    debugImplementation libs.ui.tooling
 }

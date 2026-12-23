@@ -71,14 +71,14 @@ jobs:
       - name: Prepare Release APK
         run: |
           mkdir -p release-apks
-          cp app/build/outputs/apk/debug/app-debug.apk release-apks/gym-control-wearos-v2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release-apks/gym-control-wearos-v2.1.apk
           ls -lh release-apks
 
       - name: Upload Watch APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: gym-control-wearos-apk
-          path: release-apks/gym-control-wearos-v2.apk
+          path: release-apks/gym-control-wearos-v2.1.apk
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -90,19 +90,19 @@ jobs:
             ## Gym Control ${{ github.ref_name }} — Galaxy Watch 9 44mm
 
             ### Novidades desta versão
-            - **Contagem automática de reps** pelo movimento, com correção manual (− / +)
-            - **Batimento cardíaco** ao vivo na série e no descanso, com média por série
-            - **Pausa**, **reinício de série** e **voltar à série** (ex.: ir ao banheiro)
-            - **Descanso com meta** (±15s) e vibração ao atingi-la
-            - **Histórico** de séries na tela e resumo ao encerrar o treino
-            - **Auto-início** opcional da próxima série
-            - Sem configuração de exercício ou metas: iniciar, treinar e descansar
+            - **Layout refeito para tela redonda**: nenhum botão cortado
+            - **Gestos**: → saúde, ↓ séries, ↑ tempos, ← opções
+            - **Contagem de exercícios** sem precisar dar nome
+            - **Saúde**: batimento mínimo, médio, máximo, gráfico e recuperação
+            - **Tempos**: treino, em série, em descanso e descanso médio
+            - **Batimento corrigido no Android 16** (nova permissão do sistema)
+            - Botão voltar não encerra mais o treino
 
             ### Instalação rápida no relógio (Wi-Fi)
             ```bash
             adb pair IP_DO_RELOGIO:PORTA_PAREAMENTO
             adb connect IP_DO_RELOGIO:PORTA_CONEXAO
-            adb install gym-control-wearos-v2.apk
+            adb install gym-control-wearos-v2.1.apk
             ```
           files: release-apks/*.apk
         env:
