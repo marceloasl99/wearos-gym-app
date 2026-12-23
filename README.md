@@ -4,7 +4,7 @@
 
 # Gym Control
 
-### Contador de repetições e descanso no pulso — Galaxy Watch 9 44mm (Wear OS)
+### Contador automático de repetições, descanso e batimento cardíaco no pulso — Galaxy Watch 9 44mm (Wear OS)
 
 **Iniciar treino • Reps automáticas pelo movimento • Pausa e reinício de série • Descanso com meta • Batimento cardíaco • Histórico**
 
@@ -31,6 +31,14 @@
 Não há exercício, meta de séries ou de reps para configurar. As séries são livres: você encerra uma e inicia a próxima quando quiser.
 
 > Baseado no projeto [GymNemo](https://github.com/jmcaamanog/GymNemo) (Licença MIT).
+
+---
+
+## Telas (v2)
+
+![Telas do Gym Control v2](docs/mockup-novo-app-v2.png)
+
+> **Simulação do layout**, não captura de tela do relógio. Substitua por capturas reais quando tiver o app instalado.
 
 ---
 
