@@ -242,7 +242,13 @@ private fun StopButton(onConfirm: () -> Unit) {
             confirming = false
         }
     }
-    TextButton(onClick = { if (confirming) onConfirm() else confirming = true }) {
+    TextButton(onClick = {
+        if (confirming) {
+            onConfirm()
+        } else {
+            confirming = true
+        }
+    }) {
         Text(
             if (confirming) "Toque para confirmar" else "Encerrar treino",
             color = if (confirming) HeartRed else GrayText,
