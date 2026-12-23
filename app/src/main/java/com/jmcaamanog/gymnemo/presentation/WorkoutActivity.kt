@@ -359,15 +359,15 @@ private fun RestContent(
             fontSize = 48.sp,
             fontWeight = FontWeight.Bold
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { onTarget(-15) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                Text("−15s", color = GrayText, fontSize = 11.sp)
-            }
-            Text("meta ${formatTime(state.restTargetSeconds)}", color = GrayText, fontSize = 12.sp)
-            TextButton(onClick = { onTarget(15) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                Text("+15s", color = GrayText, fontSize = 11.sp)
-            }
+        Spacer(Modifier.height(4.dp))
+        // Ações principais logo abaixo do cronômetro: pular o descanso ou pausar
+        MiniButton("PULAR DESCANSO  ▶", onNext, Modifier.fillMaxWidth(), green = true, height = 42.dp)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            MiniButton(if (state.paused) "RETOMAR" else "PAUSA", onPause, Modifier.weight(1f))
+            MiniButton("VOLTAR À SÉRIE", onBackToSet, Modifier.weight(1.4f))
         }
+        Spacer(Modifier.height(4.dp))
         if (last != null) {
             Text(
                 "Série ${last.number}: ${last.reps} reps",
@@ -379,13 +379,15 @@ private fun RestContent(
         }
         BpmText(bpm)
         HistoryStrip(state.history, onHistory)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            MiniButton(if (state.paused) "RETOMAR" else "PAUSA", onPause, Modifier.weight(1f))
-            MiniButton("VOLTAR À SÉRIE", onBackToSet, Modifier.weight(1.4f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onTarget(-15) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("−15s", color = GrayText, fontSize = 11.sp)
+            }
+            Text("meta ${formatTime(state.restTargetSeconds)}", color = GrayText, fontSize = 12.sp)
+            TextButton(onClick = { onTarget(15) }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                Text("+15s", color = GrayText, fontSize = 11.sp)
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        MiniButton("INICIAR PRÓXIMA", onNext, Modifier.fillMaxWidth(), green = true, height = 40.dp)
         TextButton(onClick = onToggleAuto) {
             Text(
                 "Auto-início: ${if (state.autoStartNext) "LIGADO" else "DESLIGADO"}",
