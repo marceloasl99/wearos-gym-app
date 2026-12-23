@@ -23,4 +23,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "GymNemo"
 include ':app'
-include ':mobile'

@@ -47,31 +47,17 @@ jobs:
       - name: Build Wear OS Watch APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Build Mobile Companion APK
-        run: ./gradlew :mobile:assembleDebug --no-daemon
-        continue-on-error: true
-
-      - name: Prepare Release APKs
+      - name: Prepare Release APK
         run: |
           mkdir -p release-apks
-          cp app/build/outputs/apk/debug/app-debug.apk release-apks/gym-control-wearos-v1.2.apk
-          if [ -f mobile/build/outputs/apk/debug/mobile-debug.apk ]; then
-            cp mobile/build/outputs/apk/debug/mobile-debug.apk release-apks/gym-control-mobile-v1.2.apk
-          fi
+          cp app/build/outputs/apk/debug/app-debug.apk release-apks/gym-control-wearos-v2.apk
           ls -lh release-apks
 
       - name: Upload Watch APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: gym-control-wearos-apk
-          path: release-apks/gym-control-wearos-v1.2.apk
-
-      - name: Upload Mobile APK Artifact
-        uses: actions/upload-artifact@v4
-        if: hashFiles('release-apks/gym-control-mobile-v1.2.apk') != ''
-        with:
-          name: gym-control-mobile-apk
-          path: release-apks/gym-control-mobile-v1.2.apk
+          path: release-apks/gym-control-wearos-v2.apk
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -83,18 +69,19 @@ jobs:
             ## Gym Control ${{ github.ref_name }} — Galaxy Watch 9 44mm
 
             ### Novidades desta versão
-            - **Novo logo customizado** escuro AMOLED (halter + ECG em ciano e verde neon)
-            - **Bezel / Coroa giratória** em listas de exercícios, saúde e seletor de carga/reps
-            - **Sensor aprimorado** (`TYPE_LINEAR_ACCELERATION` + filtro EMA + período refratário 700ms + sensibilidade `BAIXA`/`MÉDIA`/`ALTA`)
-            - **Feedback háptico dedicado** para Galaxy Watch (contagem, início, meta de reps e triplo buzz no fim do descanso)
-            - **Zonas de FC (Z1–Z5)** em tempo real e cálculo de calorias pela fórmula de Keytel
-            - **Interface 100% em PT-BR** com botões maiores para uso na academia
+            - **Contagem automática de reps** pelo movimento, com correção manual (− / +)
+            - **Batimento cardíaco** ao vivo na série e no descanso, com média por série
+            - **Pausa**, **reinício de série** e **voltar à série** (ex.: ir ao banheiro)
+            - **Descanso com meta** (±15s) e vibração ao atingi-la
+            - **Histórico** de séries na tela e resumo ao encerrar o treino
+            - **Auto-início** opcional da próxima série
+            - Sem configuração de exercício ou metas: iniciar, treinar e descansar
 
             ### Instalação rápida no relógio (Wi-Fi)
             ```bash
             adb pair IP_DO_RELOGIO:PORTA_PAREAMENTO
             adb connect IP_DO_RELOGIO:PORTA_CONEXAO
-            adb install gym-control-wearos-v1.2.apk
+            adb install gym-control-wearos-v2.apk
             ```
           files: release-apks/*.apk
         env:
